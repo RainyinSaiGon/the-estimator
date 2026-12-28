@@ -1,9 +1,9 @@
 "use client";
 
 import type { ClientRequest } from "../../../lib/client-workflow-types";
-import { Metric } from "../ui";
+import { EstimateScenario } from "../../../components/estimate-scenario";
 
-export function EstimateTable({ estimate, taskSizeGuidelineHours = 16 }: { estimate: NonNullable<ClientRequest["estimate"]>; taskSizeGuidelineHours?: number }) {
+export function EstimateTable({ estimate, title, scope, revision, taskSizeGuidelineHours = 16 }: { title: string; scope: ClientRequest["review"]; revision?: number; estimate: NonNullable<ClientRequest["estimate"]>; taskSizeGuidelineHours?: number }) {
   const summary = estimate.calibrationSummary;
   const priorLow = estimate.lowHours;
   const priorHigh = estimate.highHours;
@@ -26,14 +26,16 @@ export function EstimateTable({ estimate, taskSizeGuidelineHours = 16 }: { estim
   ).length;
   return (
     <>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Configured prior · range" value={`${priorLow}–${priorHigh} h`} />
-        <Metric label="Configured prior · central" value={`${priorCentral} h`} />
-        <Metric label="Adjusted forecast · range" value={`${forecastLow}–${forecastHigh} h`} />
-        <Metric label="Adjusted forecast · central" value={`${forecastCentral} h`} />
+      <div className="forecast">
+        <div><span>Adjusted forecast · central</span><strong>{forecastCentral} h</strong></div>
+        <div><span>Planning range</span><strong>{forecastLow}–{forecastHigh} h</strong></div>
+        <div><span>Configured prior</span><strong>{priorCentral} h</strong><small>{priorLow}–{priorHigh} h range</small></div>
       </div>
+      <EstimateScenario title={title} scope={scope} revision={revision}
+        low={forecastLow} central={forecastCentral} high={forecastHigh}
+        tasks={estimate.tasks.map(t => ({ label: t.label, hours: t.adjustedHours ?? t.baseHours }))} />
       <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
-        <table className="w-full min-w-[860px] whitespace-normal text-left text-sm">
+        <table className="effort-ledger w-full min-w-[860px] whitespace-normal text-left text-sm">
           <thead className="bg-[var(--paper)] text-xs text-[var(--muted)]">
             <tr>
               <th className="p-3">Work package</th>
@@ -50,6 +52,7 @@ export function EstimateTable({ estimate, taskSizeGuidelineHours = 16 }: { estim
                 <tr className="border-t border-[var(--line)]" key={`${task.templateId}-${index}`}>
                   <td className="min-w-60 p-3">
                     <strong>{task.label}</strong>
+                    <div className="effort-bar" aria-hidden><span style={{width: Math.min(100, 100 * (task.adjustedHours ?? task.baseHours) / (forecastCentral || 1)) + "%"}} /></div>
                     {(task.adjustedHours ?? task.baseHours) > taskSizeGuidelineHours && <p className="mt-1 text-xs text-amber-900">Above your {taskSizeGuidelineHours} h sizing guideline. Consider splitting this task before commitment.</p>}
                     <ul className="mt-1 text-xs leading-5 text-[var(--muted)]">
                       {task.assumptions.map((item) => (
@@ -57,14 +60,14 @@ export function EstimateTable({ estimate, taskSizeGuidelineHours = 16 }: { estim
                       ))}
                     </ul>
                   </td>
-                  <td className="p-3">
+                  <td data-label="Quantity" className="p-3">
                     {task.quantity} · {task.complexity}
                   </td>
-                  <td className="p-3">
+                  <td data-label="Configured prior" className="p-3">
                     {task.lowHours}–{task.highHours} h<br />
                     <span className="text-xs text-[var(--muted)]">central {task.baseHours} h</span>
                   </td>
-                  <td className="p-3">
+                  <td data-label="Adjusted forecast" className="p-3">
                     {task.adjustedLowHours ?? task.lowHours}–
                     {task.adjustedHighHours ?? task.highHours} h<br />
                     <span className="text-xs text-[var(--muted)]">
@@ -72,7 +75,7 @@ export function EstimateTable({ estimate, taskSizeGuidelineHours = 16 }: { estim
                       {(task.calibrationFactor ?? 1).toFixed(2)}
                     </span>
                   </td>
-                  <td className="p-3 text-xs">
+                  <td data-label="Approved training" className="p-3 text-xs">
                     {samples === undefined
                       ? "Sample count unavailable"
                       : `${samples}${minimumSamples ? ` / ${minimumSamples}` : ""} examples`}

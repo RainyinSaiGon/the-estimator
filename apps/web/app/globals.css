@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../../../components/estimate-scenario.css";
 @source "../../../app/home-screen.tsx";
 @source "../../../app/tailwind-utilities.ts";
 
@@ -65,3 +66,19 @@ body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inte
     transition-duration: 0.01ms !important;
   }
 }
+
+#private-studio {
+  --ink:#164735;
+  --line:#dbe3db;
+  --paper:#f6f7f2;
+  --muted:#50645b;
+  color:#19362d;
+  overflow-wrap:anywhere;
+}
+#private-studio > header { background:#103f32; color:white; padding:18px 22px; border-radius:15px; }
+#private-studio > header > a { font:25px Georgia,serif; }
+#private-studio > header :is(select,button) { color:var(--ink); }
+#private-studio h1 { font:clamp(30px,4vw,44px)/1.15 Georgia,serif; letter-spacing:-.04em; }
+#private-studio section { min-width:0; }
+#private-studio button { border-radius:9px; }
+#private-studio [aria-current=page] { color:var(--ink); border-color:var(--ink); }

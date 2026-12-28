@@ -23,6 +23,7 @@ import { CommitmentTrackingPanel } from "./components/commitment-tracking";
 import { ConfigurationPanel } from "./components/company-configuration";
 import { KnowledgePanel } from "./components/company-knowledge";
 import { EstimateTable } from "./components/effort-plan";
+import { BriefOverview } from "./components/brief-overview";
 import { RequestInbox } from "./components/request-inbox";
 import { RequestIntakeForm, type UploadItem } from "./components/request-intake";
 import { Progress } from "./components/request-progress";
@@ -424,7 +425,7 @@ export default function CompanyWorkspace({
       >
         Skip to workspace content
       </a>
-      <header className="mb-6 flex items-center justify-between gap-4 border-b border-estimator-line pb-4">
+      <header className="studio-header">
         <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden="true"
@@ -441,6 +442,7 @@ export default function CompanyWorkspace({
             </h1>
           </div>
         </div>
+        {publicDemo && <span className="demo-note">Shared demo · Use fictional data</span>}
         {!publicDemo && (
           <p className="max-w-40 truncate text-xs text-estimator-muted sm:max-w-none">{userName}</p>
         )}
@@ -559,7 +561,7 @@ export default function CompanyWorkspace({
           <>
             <nav
               aria-label="Company sections"
-              className="mb-5 flex items-center gap-2 border-b border-estimator-line pb-3"
+              className="studio-nav"
             >
               <div className="inline-flex items-center gap-1 rounded-xl bg-estimator-paper p-1">
                 {panels
@@ -671,19 +673,11 @@ export default function CompanyWorkspace({
 
             {panel === "requests" && (
               <>
-                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="brief-heading">
                   {requestView === "list" ? (
-                    <div className="max-w-2xl">
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-2xl font-semibold tracking-tight">Client briefs</h2>
-                        <span className="rounded-lg bg-estimator-paper px-2 py-1 text-xs font-medium text-estimator-muted">
-                          {company.insights?.total ?? company.requests.length}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm leading-6 text-estimator-muted">
-                        AI turns each brief into facts, questions and suggested tasks. Review the
-                        scope, calculate effort, then commit and track delivery.
-                      </p>
+                    <div>
+                      <h2>Client briefs</h2>
+                      <p>Review scope, estimate effort and track delivery.</p>
                     </div>
                   ) : (
                     <div>
@@ -734,6 +728,8 @@ export default function CompanyWorkspace({
                 </div>
                 <div className="min-w-0">
                   {requestView === "list" && (
+                    <>
+                    {company.insights && <BriefOverview insights={company.insights} open={openRequest} />}
                     <RequestInbox
                       requests={data?.inbox?.items ?? company.requests}
                       page={data?.inbox}
@@ -747,6 +743,7 @@ export default function CompanyWorkspace({
                       }}
                       onOpenRequest={openRequest}
                     />
+                    </>
                   )}
                   {requestView === "detail" && (
                     <div className="min-w-0 space-y-5">
@@ -778,6 +775,7 @@ export default function CompanyWorkspace({
                             description={`${typeLabel[request.analysis?.requestType ?? request.review.requestType] ?? "Client request"} · received ${new Date(request.createdAt).toLocaleString()}`}
                           >
                             <Progress
+                              effortAvailable={review.confirmed && !reviewBlockers.length && request.status !== "frozen"}
                               request={request}
                               needsReview={
                                 reviewBlockers.length > 0 || !review.confirmed || editing
@@ -808,7 +806,7 @@ export default function CompanyWorkspace({
                               </div>
                             )}
                             {request.analysis && (
-                              <div className="mt-5 grid gap-4 md:grid-cols-2">
+                              <div className="analysis-grid mt-5 grid gap-4 md:grid-cols-2">
                                 <div className="rounded-xl bg-[var(--paper)] p-4 md:col-span-2">
                                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                                     AI draft · review before committing
@@ -997,7 +995,7 @@ export default function CompanyWorkspace({
                                   </button>
                                 ) : (
                                   <>
-                                    <EstimateTable estimate={request.estimate} taskSizeGuidelineHours={company.config.taskSizeGuidelineHours} />
+                                    <EstimateTable key={request.id} title={request.title} scope={request.review} estimate={request.estimate} taskSizeGuidelineHours={company.config.taskSizeGuidelineHours} />
                                     <button
                                       className={button + " mt-4"}
                                       disabled={!canEstimate || !!busy}
@@ -1036,7 +1034,7 @@ export default function CompanyWorkspace({
                                     </span>
                                   </summary>
                                   <div className="mt-4">
-                                    <EstimateTable estimate={base.estimate} taskSizeGuidelineHours={base.configuration?.taskSizeGuidelineHours} />
+                                    <EstimateTable title={request.title} scope={base.review} revision={base.revision} estimate={base.estimate} taskSizeGuidelineHours={base.configuration?.taskSizeGuidelineHours} />
                                   </div>
                                   <details className="mt-4 text-xs text-estimator-muted">
                                     <summary className="cursor-pointer">Plan audit details</summary>

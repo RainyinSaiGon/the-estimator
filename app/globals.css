@@ -1,13 +1,15 @@
 @import "tailwindcss";
+@import "./studio.css";
+@import "../components/estimate-scenario.css";
 
 @theme {
-  --color-estimator-ink: #171915;
-  --color-estimator-muted: #686b62;
+  --color-estimator-ink: #16392f;
+  --color-estimator-muted: #586a62;
   --color-estimator-line: #e3e5dc;
-  --color-estimator-canvas: #f7f7f3;
+  --color-estimator-canvas: #f6f6f0;
   --color-estimator-signal: #d9ff68;
   --color-estimator-signal-ink: #202612;
-  --color-estimator-accent: #6457ee;
+  --color-estimator-accent: #146747;
   --color-estimator-paper: #fbfaf6;
   --font-sans: Inter, "Segoe UI", Arial, sans-serif;
 }

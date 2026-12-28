@@ -1,10 +1,13 @@
 "use client";
 
-import { ArrowLeft, Search } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Search, Cable, Database, SlidersHorizontal, Headphones, Monitor, Blocks } from "lucide-react";
 import type { RequestInboxPage, RequestSummary } from "../../../lib/workflow-query-types";
 import type { ClientRequest } from "../../../lib/client-workflow-types";
 import { requestStatusLabel, requestStatusTone, typeLabel } from "../request-presentation";
 import { input, secondary } from "../ui";
+
+const icons = { integration: Cable, migration: Database, setup: Blocks, customization: SlidersHorizontal, support: Headphones, demo: Monitor };
 
 type RequestInboxProps = {
   requests: (ClientRequest | RequestSummary)[];
@@ -27,7 +30,8 @@ export function RequestInbox({
   onQueryChange,
   onOpenRequest,
 }: RequestInboxProps) {
-  const visibleRequests = page ? requests : requests.filter((item) => {
+  const [sort, setSort] = useState("default");
+  const matches = page ? requests : requests.filter((item) => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return (
       !normalizedQuery ||
@@ -39,9 +43,11 @@ export function RequestInbox({
       ].some((value) => value.toLocaleLowerCase().includes(normalizedQuery))
     );
   });
+  const visibleRequests = sort === "default" ? matches : [...matches].sort((a,b) =>
+    sort === "title" ? a.title.localeCompare(b.title) : a.createdAt.localeCompare(b.createdAt));
   return (
-    <section aria-label="Client brief inbox" className="min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+    <section aria-label="Client brief inbox" className="brief-register">
+      <div className="register-tools">
         <label className="relative block w-full sm:max-w-sm">
           <span className="sr-only">Search client briefs</span>
           <Search
@@ -57,19 +63,27 @@ export function RequestInbox({
             placeholder="Search client briefs"
           />
         </label>
-        <p className="text-xs text-estimator-muted">
+        <select aria-label="Order briefs on this page" value={sort} onChange={e => setSort(e.target.value)}>
+          <option value="default">Recently updated</option>
+          <option value="title">Title A–Z</option>
+          <option value="oldest">Oldest created</option>
+        </select>
+        <p role="status" className="text-xs text-estimator-muted">
           {page ? `${page.offset + (visibleRequests.length ? 1 : 0)}–${page.offset + visibleRequests.length} of ${page.total}` : `${visibleRequests.length} of ${requests.length}`} shown
         </p>
       </div>
-      <div className="max-h-[65vh] divide-y divide-estimator-line overflow-y-auto border-y border-estimator-line">
+      <div className="brief-rows">
         {visibleRequests.map((item) => {
+          const kind = "requestType" in item ? item.requestType : item.analysis?.requestType ?? item.review.requestType;
+          const Icon = icons[kind] ?? Monitor;
           return (
             <button
               key={item.id}
-              aria-label={`Open brief: ${item.title}`}
+              aria-label={`Open brief: ${item.title} · ${requestStatusLabel(item.status)}`}
               className="group flex w-full items-center gap-4 px-2 py-5 text-left transition hover:bg-estimator-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-estimator-accent sm:px-4"
               onClick={() => onOpenRequest(item.id)}
             >
+              <span className="brief-symbol" data-kind={kind}><Icon size={18} aria-hidden /></span>
               <span className="min-w-0 flex-1">
                 <strong className="block break-words text-sm font-semibold leading-6">
                   {item.title}
@@ -119,7 +133,8 @@ export function RequestInbox({
       )}
       {(query.trim() || (page && page.total > 0)) && visibleRequests.length === 0 && (
         <p className="rounded-xl bg-estimator-paper p-4 text-sm text-estimator-muted">
-          No requests match “{query}”.
+          No requests match “{query}”.{" "}
+          <button type="button" className="underline" onClick={() => onQueryChange("")}>Clear search</button>
         </p>
       )}
     </section>

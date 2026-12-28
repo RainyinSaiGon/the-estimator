@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import type { CompanyConfig, ScopeWorkPackage } from "../../../lib/client-workflow-types";
 import { Field, input, secondary } from "../ui";
@@ -50,7 +51,7 @@ export function ProposedWorkPackages({
           No tasks were proposed. Add work packages during scope review.
         </p>
       )}
-      <div className="mt-4 space-y-3">
+      <div className={editing ? "work-ledger" : "mt-4 space-y-3"}>
         {workPackages.map((item, index) => (
           <article
             key={item.id}
@@ -112,28 +113,6 @@ export function ProposedWorkPackages({
                 </div>
               </div>
             )}
-            {editing && (
-              <div className="mt-3 rounded-lg bg-white p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-estimator-muted">
-                  AI rationale · verify during review
-                </p>
-                <p className="mt-1 text-sm leading-5">
-                  {item.rationale || "No rationale returned; confirm this task from the request."}
-                </p>
-                {item.evidence ? (
-                  <blockquote className="mt-2 border-l-2 border-estimator-accent pl-2 text-xs leading-5 text-estimator-muted">
-                    “{item.evidence}”
-                    <span className="mt-1 block font-medium">
-                      {item.evidenceSource || "Verified client source"}
-                    </span>
-                  </blockquote>
-                ) : (
-                  <p className="mt-2 text-xs text-amber-800">
-                    No exact supporting quote was verified.
-                  </p>
-                )}
-              </div>
-            )}
           </article>
         ))}
       </div>
@@ -172,6 +151,7 @@ function WorkPackageEditor({
   onChange: (value: ScopeWorkPackage) => void;
   onRemove: () => void;
 }) {
+  const [expanded, setExpanded] = useState(() => !item.acceptance || !item.dependencies);
   return (
     <div className="rounded-xl border border-[var(--line)] p-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_160px_90px_110px]">
@@ -193,7 +173,7 @@ function WorkPackageEditor({
               onChange({
                 ...item,
                 taskId: event.target.value,
-                title: template?.label ?? item.title,
+                title: item.title || template?.label || "",
               });
             }}
           >
@@ -234,12 +214,17 @@ function WorkPackageEditor({
           </select>
         </Field>
       </div>
+      <details className="mt-3" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
+      <summary className="text-sm font-medium text-estimator-accent">Prerequisites, acceptance and AI rationale</summary>
+      {item.rationale && <p className="mt-3 text-sm">{item.rationale}</p>}
+      {item.evidence ? <blockquote className="mt-2 text-xs text-estimator-muted">“{item.evidence}” · {item.evidenceSource || "Verified client source"}</blockquote> : <p className="mt-2 text-xs text-amber-800">{item.evidenceSource || "No exact supporting quote was verified."}</p>}
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <Field name="Prerequisites and owner · state none if there are no prerequisites">
+        <fieldset><legend className="mb-2 text-sm">Prerequisites and owner · state none if there are no prerequisites</legend>
           <div className="flex flex-col gap-2 sm:flex-row">
             <select
               className={input}
               disabled={disabled}
+              aria-label="Prerequisite owner"
               value={item.owner}
               onChange={(event) =>
                 onChange({ ...item, owner: event.target.value as ScopeWorkPackage["owner"] })
@@ -253,12 +238,13 @@ function WorkPackageEditor({
               className={input}
               required
               disabled={disabled}
+              aria-label="Prerequisites"
               value={item.dependencies}
               onChange={(event) => onChange({ ...item, dependencies: event.target.value })}
               placeholder="Prerequisite, owner, or ‘None identified.’"
             />
           </div>
-        </Field>
+        </fieldset>
         <Field name="Acceptance criteria · required">
           <input
             className={input}
@@ -270,6 +256,7 @@ function WorkPackageEditor({
           />
         </Field>
       </div>
+      </details>
       {!disabled && (
         <button
           className="mt-3 text-xs font-medium text-red-800 underline"
