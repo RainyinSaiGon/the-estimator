@@ -1,5 +1,6 @@
 "use client";
 
+import { EstimateScenario } from "../../../../components/estimate-scenario";
 import Link from "next/link";
 import { ArrowLeft, Settings2 } from "lucide-react";
 import { DeliverySchedulePanel } from "../../../../components/delivery-schedule";
@@ -98,7 +99,7 @@ export default function CompanyWorkspace({ account }: { account: IdentityAccount
   }
   const request = company?.requests.find(item => item.id === selected);
   const filteredRequests = (company?.requests || []).filter(item => `${item.title} ${item.channel} ${item.status}`.toLowerCase().includes(requestSearch.toLowerCase()));
-  return <main className="mx-auto min-h-screen max-w-7xl px-5 py-7 md:px-10">
+  return <main id="private-studio" className="mx-auto min-h-screen max-w-7xl px-5 py-7 md:px-10">
     <header className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
       <Link href="/" className="font-semibold">The Estimator</Link>
       <div className="flex flex-wrap items-center gap-3">
@@ -258,6 +259,9 @@ function RequestDetail({ company, request, accountId, busy, action, analyze }: {
       {!request.estimate && <p className="mb-3 rounded-xl bg-[var(--paper)] p-3 text-sm text-[var(--muted)]">Scope is confirmed. Calculate per-task effort from company priors and eligible delivery history.</p>}
       <button disabled={busy || !!outcome} className={button} onClick={() => action({ action: "estimate",staffCount:Number(staffCount||0),dependencyDays:Number(dependencyDays||0),startDate })}>{request.estimate ? "Update effort and schedule scenario" : "Calculate effort"}</button>
       {request.estimate && <><div className="mt-4 grid grid-cols-3 gap-3">{[["Low", request.estimate.low], ["Central", request.estimate.hours], ["High", request.estimate.high]].map(([name, hours]) => <div key={name} className="rounded-xl bg-[var(--paper)] p-4"><p className="text-xs text-[var(--muted)]">{name}</p><p className="mt-1 text-xl">{number(hours as number)} h</p></div>)}</div>
+        <EstimateScenario key={request.id} title={request.title} scope={request.review}
+          low={request.estimate.low} central={request.estimate.hours} high={request.estimate.high}
+          tasks={request.estimate.tasks} />
         <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--line)]"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-[var(--paper)] text-xs text-[var(--muted)]"><tr>{["Task", "Low", "Central", "High", "Approved examples", "Calculation"].map(name => <th className="p-3" key={name}>{name}</th>)}</tr></thead><tbody>{request.estimate.tasks.map(task => <tr key={task.category} className="border-t border-[var(--line)]"><td className="p-3 font-medium">{task.label}{task.hours > (company.config.taskSizeGuidelineHours || 16) && <p className="mt-1 text-xs text-amber-900">Consider splitting: above your {company.config.taskSizeGuidelineHours || 16} h sizing guideline.</p>}</td><td className="p-3">{number(task.low)} h</td><td className="p-3 font-semibold">{number(task.hours)} h</td><td className="p-3">{number(task.high)} h</td><td className="p-3">{task.observations > 0 ? task.observations : "No history"}{task.referenceIds?.length > 0 && <details className="mt-1 text-xs"><summary className="cursor-pointer">View references</summary><p className="mt-1 break-all text-[var(--muted)]">{task.referenceIds.join(", ")}</p></details>}</td><td className="p-3"><details className="text-xs"><summary className="cursor-pointer">Basis</summary><p className="mt-1 text-[var(--muted)]">Configured base: {number(task.base)} h · historical factor: {task.factor.toFixed(2)}</p></details></td></tr>)}</tbody></table></div>
         <p className="mt-3 text-xs leading-6 text-[var(--muted)]">{request.estimate.limitation} Only independently approved, recorded training deliveries for the same request type, product, and task can adjust the configured prior. Added scope is excluded.</p>
         {request.estimate.planningDays && <p className="mt-3 rounded-xl bg-[var(--paper)] p-3 text-xs leading-6">Planning scenario: {number(request.estimate.planningDays)} working days, assuming {request.estimate.staffCount} allocated people at {company.config.hoursPerDay} hours per day and {request.estimate.dependencyDays} days of dependency delay.{request.estimate.projectedDeliveryDate ? " Projected finish: " + request.estimate.projectedDeliveryDate + "." : " Add a planned start date to calculate a projected finish."} Weekends are excluded; holidays and real calendar conflicts are not checked, so this is not a commitment.</p>}

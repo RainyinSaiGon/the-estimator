@@ -5,11 +5,14 @@ import type { ClientRequest } from "../../../lib/client-workflow-types";
 export function Progress({
   request,
   needsReview,
+  effortAvailable,
 }: {
   request: ClientRequest;
   needsReview: boolean;
+  effortAvailable: boolean;
 }) {
   const steps = ["Brief & AI analysis", "Review scope", "Calculate effort", "Commit & track"];
+  const sections = ["analysis", request.analysis && "scope", effortAvailable && "effort", request.status === "frozen" ? "tracking" : effortAvailable && request.estimate && "effort"];
   const current =
     request.status === "frozen"
       ? 4
@@ -23,7 +26,7 @@ export function Progress({
   return (
     <div
       aria-label="Request progress"
-      className="rounded-xl border border-estimator-line bg-estimator-canvas/70 p-4"
+      className="workflow-path"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-estimator-muted">
@@ -43,11 +46,15 @@ export function Progress({
             <div
               className={`mb-2 h-1.5 rounded-full ${index + 1 < current ? "bg-estimator-ink" : index + 1 === current ? "bg-estimator-accent" : "bg-estimator-line"}`}
             />
-            <span
+            <button type="button" disabled={!sections[index]} onClick={() => {
+              const target = document.getElementById("request-" + sections[index]);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({ block: "start" });
+            }}
               className={`text-[10px] leading-4 sm:text-xs ${index + 1 <= current ? "font-medium text-estimator-ink" : "text-estimator-muted"}`}
             >
               {step}
-            </span>
+            </button>
           </li>
         ))}
       </ol>
